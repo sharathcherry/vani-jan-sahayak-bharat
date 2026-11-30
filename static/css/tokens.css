@@ -1,0 +1,133 @@
+:root {
+  /* Palette — light civic theme only */
+  --bg: #FBF8F3;
+  --surface: #FFFFFF;
+  --ink: #14213D;
+  --muted: #5B6475;
+  --line: #E7E1D6;
+  --line-strong: #7A8396;
+  --accent: #E8590C;
+  --accent-strong: #C2410C;
+  --accent-soft: #FFF1E8;
+  --success: #166534;
+  --success-bg: #E7F5EC;
+  --warning: #92400E;
+  --warning-bg: #FEF3E2;
+  --danger: #B42318;
+  --danger-bg: #FEF0EE;
+
+  /* Typography — single sans family + Indic Noto Sans subsets */
+  --font-sans: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Tamil',
+    'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Bengali', 'Noto Sans Gujarati',
+    'Noto Sans Gurmukhi', 'Noto Sans Oriya', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --text-display: 2.75rem;      /* 44px */
+  --leading-display: 3rem;      /* 48px */
+  --text-h2: 1.5rem;            /* 24px */
+  --leading-h2: 2rem;           /* 32px */
+  --text-h3: 1.25rem;           /* 20px */
+  --leading-h3: 1.75rem;        /* 28px */
+  --text-body: 1.125rem;        /* 18px */
+  --leading-body: 1.75rem;      /* 28px */
+  --text-secondary: 0.9375rem;  /* 15px */
+  --leading-secondary: 1.375rem;/* 22px */
+  --text-caption: 0.8125rem;    /* 13px — strict floor */
+  --leading-caption: 1.125rem;  /* 18px */
+
+  /* Layout & 8px spacing grid */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --max-width-idle: 720px;
+  --max-width-results: 760px;
+  --header-height: 64px;
+
+  /* Shape & single elevation */
+  --radius-card: 16px;
+  --radius-pill: 999px;
+  --radius-control: 12px;
+  --shadow-card: 0 1px 2px rgba(20, 33, 61, 0.06), 0 8px 24px rgba(20, 33, 61, 0.06);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+
+  /* Dynamic mic level (0..1) updated during listening */
+  --mic-level: 0;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --text-display: 2rem;       /* 32px */
+    --leading-display: 2.375rem;/* 38px */
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  display: flex;
+  flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Indic scripts require >= 1.6 line-height to avoid glyph clipping */
+[lang]:not([lang^="en"]) {
+  line-height: 1.65;
+}
+
+/* Accessible 3px focus ring with 2px offset */
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Visually hidden live announcer & utility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
