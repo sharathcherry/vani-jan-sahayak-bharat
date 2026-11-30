@@ -611,13 +611,14 @@
 
     .sample-top {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
     }
 
     .sample-btn strong {
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 700;
       color: var(--ink);
     }
@@ -705,7 +706,40 @@
       padding: 14px 18px;
       gap: 10px;
     }
+    .lang-atlas {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 16px;
+      background: #FAF8F3;
+      border: 1px solid #EAE3D5;
+      border-radius: 15px;
+    }
+
+    .lang-atlas-title {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-soft);
+      width: 100%;
+      margin-bottom: 2px;
+    }
+
+    .script-pill {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+    }
+
     .stage-right.has-results .demos-intro,
+    .stage-right.has-results .lang-atlas,
     .stage-right.has-results .how-band,
     .stage-right.has-results .sample-quote,
     .stage-right.has-results .sample-cta { display: none; }
@@ -1242,6 +1276,22 @@
             <div class="sample-list" id="sampleList">
               <div class="sample-btn"><strong>Loading personas...</strong></div>
             </div>
+          </div>
+
+          <div class="lang-atlas">
+            <div class="lang-atlas-title">Native Speech &amp; Script Coverage (12 Indian Locales)</div>
+            <span class="script-pill">తెలుగు · Telugu</span>
+            <span class="script-pill">हिंदी · Hindi</span>
+            <span class="script-pill">தமிழ் · Tamil</span>
+            <span class="script-pill">ಕನ್ನಡ · Kannada</span>
+            <span class="script-pill">മലയാളം · Malayalam</span>
+            <span class="script-pill">বাংলা · Bengali</span>
+            <span class="script-pill">मराठी · Marathi</span>
+            <span class="script-pill">ગુજરાતી · Gujarati</span>
+            <span class="script-pill">ਪੰਜਾਬੀ · Punjabi</span>
+            <span class="script-pill">ଓଡ଼ିଆ · Odia</span>
+            <span class="script-pill">অসমীয়া · Assamese</span>
+            <span class="script-pill">Indian English</span>
           </div>
 
           <div class="how-band">

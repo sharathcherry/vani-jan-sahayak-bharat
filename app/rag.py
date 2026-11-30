@@ -510,7 +510,7 @@ async def _generate_with_groq(raw_query: str, chunks: list[dict[str, Any]], lang
                     "model": model_name,
                     "messages": [{"role": "user", "content": prompt}],
                     "temperature": 0.1,
-                    "max_tokens": 190,
+                    "max_tokens": 340,
                 },
             )
             if resp.status_code == 200:
