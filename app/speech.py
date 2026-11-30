@@ -31,7 +31,7 @@ SUPPORTED_LANGUAGES: dict[str, dict[str, str]] = {
     "en-IN": {"name": "Indian English", "voice": "en-IN-NeerjaNeural", "currency": "Rs."},
     "hi-IN": {"name": "Hindi", "voice": "hi-IN-SwaraNeural", "currency": "रुपये"},
     "te-IN": {"name": "Telugu", "voice": "te-IN-ShrutiNeural", "currency": "రూపాయలు"},
-    "ta-IN": {"name": "Tamil", "voice": "ta-IN-PallaveNeural", "currency": "ரூபாய்"},
+    "ta-IN": {"name": "Tamil", "voice": "ta-IN-PallaviNeural", "currency": "ரூபாய்"},
     "kn-IN": {"name": "Kannada", "voice": "kn-IN-SapnaNeural", "currency": "ರೂಪಾಯಿ"},
     "ml-IN": {"name": "Malayalam", "voice": "ml-IN-SobhanaNeural", "currency": "രൂപ"},
     "mr-IN": {"name": "Marathi", "voice": "mr-IN-AarohiNeural", "currency": "रुपये"},
