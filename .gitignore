@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.env
+.sessions/
+.pytest_cache/
+static/audio/*.mp3
+static/audio/*.ogg
+static/audio/*.wav
+*.tmp
+.DS_Store
