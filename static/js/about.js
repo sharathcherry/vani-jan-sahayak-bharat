@@ -1,7 +1,7 @@
 // Lazy-loaded About drawer module (imported only on user click of About button)
 
-import { iconSvg } from "/static/js/icons.js?v=20261130f";
-import { t } from "/static/js/strings.js?v=20261130f";
+import { iconSvg } from "/static/js/icons.js?v=20261130g";
+import { t } from "/static/js/strings.js?v=20261130g";
 
 let drawerRoot = null;
 let triggerEl = null;

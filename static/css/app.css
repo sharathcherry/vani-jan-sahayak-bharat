@@ -303,75 +303,11 @@
   }
 
   .side-wing {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: var(--space-4) var(--space-2);
+    display: block;
     background-color: var(--bg);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72' fill='none'%3E%3Ccircle cx='36' cy='36' r='22' stroke='%23E3DAC9' stroke-width='0.9'/%3E%3Cpath d='M36 0v14M36 58v14M0 36h14M58 36h14' stroke='%23E3DAC9' stroke-width='0.9'/%3E%3Cpath d='M36 22L50 36 36 50 22 36Z' stroke='%23E3DAC9' stroke-width='0.8'/%3E%3Ccircle cx='0' cy='0' r='12' stroke='%23E3DAC9' stroke-width='0.8'/%3E%3Ccircle cx='72' cy='0' r='12' stroke='%23E3DAC9' stroke-width='0.8'/%3E%3Ccircle cx='0' cy='72' r='12' stroke='%23E3DAC9' stroke-width='0.8'/%3E%3Ccircle cx='72' cy='72' r='12' stroke='%23E3DAC9' stroke-width='0.8'/%3E%3C/svg%3E");
     background-repeat: repeat;
     background-position: center top;
-  }
-
-  .wing-inner {
-    position: sticky;
-    top: calc(var(--header-height) + 56px);
-    width: 100%;
-    max-width: 176px;
-    padding: 18px 16px;
-    border-radius: var(--radius-control);
-    background: rgba(251, 248, 243, 0.94);
-    border: 1px solid var(--line);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .wing-rule {
-    width: 24px;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--accent);
-  }
-
-  .wing-heading {
-    margin: 0;
-    font-size: var(--text-caption);
-    line-height: var(--leading-caption);
-    font-weight: 600;
-    color: var(--ink);
-  }
-
-  .wing-list,
-  .wing-greetings {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .wing-list li {
-    font-size: var(--text-caption);
-    line-height: var(--leading-caption);
-    color: var(--muted);
-    padding-bottom: 6px;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .wing-list li:last-child,
-  .wing-greetings li:last-child {
-    padding-bottom: 0;
-    border-bottom: none;
-  }
-
-  .wing-greetings li {
-    font-size: 14px;
-    line-height: 1.65;
-    color: var(--muted);
-    padding-bottom: 4px;
-    border-bottom: 1px solid var(--line);
   }
 }
 
