@@ -23,7 +23,7 @@ export const STRINGS = {
     langButtonLabel: "Choose language",
     about: "About",
     newChat: "New chat",
-    heroTitle: "Speak naturally. Find schemes you qualify for.",
+    heroTitle: "Speak naturally.\nFind schemes you qualify for.",
     heroSub: "Ask in your own language. Vani checks official rules and answers aloud.",
     tapToSpeak: "Tap to speak",
     startRecording: "Start recording",
@@ -111,7 +111,7 @@ export const STRINGS = {
     langButtonLabel: "भाषा चुनें", // needs native review
     about: "जानकारी", // needs native review
     newChat: "नई बातचीत", // needs native review
-    heroTitle: "सहज बोलें। अपने लिए सही योजनाएँ खोजें।", // needs native review
+    heroTitle: "सहज बोलें।\nअपने लिए सही योजनाएँ खोजें।", // needs native review
     heroSub: "अपनी भाषा में पूछें। वाणी सरकारी नियम जाँचकर बोलकर जवाब देती है।", // needs native review
     tapToSpeak: "बोलने के लिए दबाएँ", // needs native review
     startRecording: "रिकॉर्डिंग शुरू करें", // needs native review
@@ -199,7 +199,7 @@ export const STRINGS = {
     langButtonLabel: "భాషను ఎంచుకోండి", // needs native review
     about: "గురించి", // needs native review
     newChat: "కొత్త సంభాషణ", // needs native review
-    heroTitle: "సహజంగా మాట్లాడండి. మీకు అర్హమైన పథకాలు తెలుసుకోండి.", // needs native review
+    heroTitle: "సహజంగా మాట్లాడండి.\nమీకు అర్హమైన పథకాలు తెలుసుకోండి.", // needs native review
     heroSub: "మీ స్వంత భాషలో అడగండి. వాణి ప్రభుత్వ నియమాలను చూసి మాటల్లో సమాధానం చెబుతుంది.", // needs native review
     tapToSpeak: "మాట్లాడటానికి నొక్కండి", // needs native review
     startRecording: "రికార్డింగ్ ప్రారంభించండి", // needs native review

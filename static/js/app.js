@@ -1,7 +1,7 @@
-import { iconSvg } from "/static/js/icons.js";
-import { LANGUAGES, t, getLanguageInfo } from "/static/js/strings.js";
-import { fetchDeepHealth, fetchSamples, postQuery, postVoiceQuery, postSampleVoice } from "/static/js/api.js";
-import { VoiceRecorder, AnswerAudioController, formatDuration } from "/static/js/audio.js";
+import { iconSvg } from "/static/js/icons.js?v=20261130e";
+import { LANGUAGES, t, getLanguageInfo } from "/static/js/strings.js?v=20261130e";
+import { fetchDeepHealth, fetchSamples, postQuery, postVoiceQuery, postSampleVoice } from "/static/js/api.js?v=20261130e";
+import { VoiceRecorder, AnswerAudioController, formatDuration } from "/static/js/audio.js?v=20261130e";
 
 const NATIONAL_LABELS = new Set([
   "central", "all", "all india", "all states", "national", "pan-india", "pan india", "india"
@@ -1217,7 +1217,7 @@ document.addEventListener("keydown", (e) => {
 
 aboutBtn.addEventListener("click", async () => {
   if (!state.aboutModule) {
-    state.aboutModule = await import("/static/js/about.js");
+    state.aboutModule = await import("/static/js/about.js?v=20261130e");
   }
   state.aboutModule.openAboutDrawer({
     lang: uiLang(),

@@ -334,7 +334,8 @@
   font-weight: 650;
   letter-spacing: -0.02em;
   color: var(--ink);
-  max-width: 24ch;
+  max-width: 34ch;
+  white-space: pre-line;
 }
 
 .hero-sub {
