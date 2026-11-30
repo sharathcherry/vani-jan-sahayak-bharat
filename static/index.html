@@ -196,8 +196,27 @@
     </section>
 
     <section id="sampleSection" class="sample-section" aria-labelledby="sampleHeading">
-      <h2 id="sampleHeading" class="sample-heading">Try a sample</h2>
-      <div id="sampleList" class="sample-list"></div>
+      <div class="sample-dropdown-wrap">
+        <button
+          id="sampleMenuBtn"
+          type="button"
+          class="sample-dropdown-trigger"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="sampleList"
+        >
+          <span id="sampleBtnIcon" class="btn-icon sample-trigger-icon" aria-hidden="true"></span>
+          <span id="sampleHeading" class="sample-heading">Try a sample</span>
+          <span id="sampleBtnChevron" class="btn-icon sample-chevron" aria-hidden="true"></span>
+        </button>
+        <div
+          id="sampleList"
+          class="sample-list"
+          role="menu"
+          aria-labelledby="sampleHeading"
+          hidden
+        ></div>
+      </div>
     </section>
   </main>
 

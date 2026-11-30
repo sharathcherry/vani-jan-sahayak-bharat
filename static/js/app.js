@@ -66,7 +66,10 @@ const askBtn = document.getElementById("askBtn");
 const enterHint = document.getElementById("enterHint");
 
 const sampleSection = document.getElementById("sampleSection");
+const sampleMenuBtn = document.getElementById("sampleMenuBtn");
+const sampleBtnIcon = document.getElementById("sampleBtnIcon");
 const sampleHeading = document.getElementById("sampleHeading");
+const sampleBtnChevron = document.getElementById("sampleBtnChevron");
 const sampleList = document.getElementById("sampleList");
 
 const processingSkeletons = document.getElementById("processingSkeletons");
@@ -349,6 +352,8 @@ function hydrateStaticIcons() {
   langBtnChevron.innerHTML = iconSvg("chevron-down", { size: 16 });
   closeLangBtn.innerHTML = iconSvg("x", { size: 20 });
   newChatIcon.innerHTML = iconSvg("message-square-plus", { size: 18 });
+  sampleBtnIcon.innerHTML = iconSvg("play", { size: 16 });
+  sampleBtnChevron.innerHTML = iconSvg("chevron-down", { size: 16 });
   audioPlayBtn.innerHTML = iconSvg("play", { size: 20 });
   audioReplayBtn.innerHTML = iconSvg("rotate-ccw", { size: 18 });
   helpfulYesBtn.innerHTML = `${iconSvg("thumbs-up", { size: 18 })}<span>${t("helpfulYes", uiLang())}</span>`;
@@ -390,6 +395,9 @@ function updateLayoutChrome() {
   composerSection.classList.toggle("is-docked", state.hasAsked);
   heroSection.hidden = state.hasAsked;
   sampleSection.hidden = state.hasAsked;
+  if (state.hasAsked) {
+    closeSampleMenu({ restoreFocus: false });
+  }
   newChatBtn.hidden = !state.hasAsked;
 }
 
@@ -932,6 +940,25 @@ async function retryLastRequest() {
   }
 }
 
+function openSampleMenu({ focusIndex = -1 } = {}) {
+  if (!state.samples.length) return;
+  sampleList.hidden = false;
+  sampleMenuBtn.setAttribute("aria-expanded", "true");
+  if (focusIndex >= 0) {
+    const items = sampleList.querySelectorAll('[role="menuitem"]');
+    items[Math.min(focusIndex, items.length - 1)]?.focus();
+  }
+}
+
+function closeSampleMenu({ restoreFocus = false } = {}) {
+  if (sampleList.hidden) return;
+  sampleList.hidden = true;
+  sampleMenuBtn.setAttribute("aria-expanded", "false");
+  if (restoreFocus) {
+    sampleMenuBtn.focus();
+  }
+}
+
 function renderSamples() {
   const lang = uiLang();
   sampleList.innerHTML = "";
@@ -942,6 +969,7 @@ function renderSamples() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "sample-card";
+    btn.setAttribute("role", "menuitem");
     btn.setAttribute("aria-label", `${t("playSample", lang)}: ${sample.label}`);
     btn.innerHTML = `
       <span class="sample-card-body">
@@ -953,7 +981,10 @@ function renderSamples() {
       </span>
       <span class="sample-play" aria-hidden="true">${iconSvg("play", { size: 18 })}</span>
     `;
-    btn.addEventListener("click", () => runSample(sample.id));
+    btn.addEventListener("click", () => {
+      closeSampleMenu({ restoreFocus: false });
+      runSample(sample.id);
+    });
     sampleList.appendChild(btn);
   });
 }
@@ -1064,6 +1095,7 @@ function resetConversation() {
   stateCard.hidden = true;
 
   updateLayoutChrome();
+  closeSampleMenu({ restoreFocus: false });
   setMicVisualState("idle");
   setComposerInputsDisabled(false);
   micOrb.focus();
@@ -1110,7 +1142,59 @@ langBtn.addEventListener("click", () => {
 closeLangBtn.addEventListener("click", () => closeLangPopover({ restoreFocus: true }));
 langBackdrop.addEventListener("click", () => closeLangPopover({ restoreFocus: true }));
 
+document.addEventListener("click", (e) => {
+  if (!sampleList.hidden && !sampleSection.contains(e.target)) {
+    closeSampleMenu({ restoreFocus: false });
+  }
+});
+
+sampleMenuBtn.addEventListener("click", () => {
+  if (sampleList.hidden) {
+    openSampleMenu();
+  } else {
+    closeSampleMenu({ restoreFocus: false });
+  }
+});
+
+sampleMenuBtn.addEventListener("keydown", (e) => {
+  const items = sampleList.querySelectorAll('[role="menuitem"]');
+  if (e.key === "ArrowDown") {
+    e.preventDefault();
+    openSampleMenu({ focusIndex: 0 });
+  } else if (e.key === "ArrowUp" && items.length) {
+    e.preventDefault();
+    openSampleMenu({ focusIndex: items.length - 1 });
+  }
+});
+
+sampleList.addEventListener("keydown", (e) => {
+  const items = Array.from(sampleList.querySelectorAll('[role="menuitem"]'));
+  if (!items.length) return;
+  const idx = items.indexOf(document.activeElement);
+  if (e.key === "Escape") {
+    e.preventDefault();
+    closeSampleMenu({ restoreFocus: true });
+  } else if (e.key === "ArrowDown") {
+    e.preventDefault();
+    items[(idx + 1) % items.length].focus();
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault();
+    items[(idx - 1 + items.length) % items.length].focus();
+  } else if (e.key === "Home") {
+    e.preventDefault();
+    items[0].focus();
+  } else if (e.key === "End") {
+    e.preventDefault();
+    items[items.length - 1].focus();
+  }
+});
+
 document.addEventListener("keydown", (e) => {
+  if (!sampleList.hidden && e.key === "Escape") {
+    e.preventDefault();
+    closeSampleMenu({ restoreFocus: true });
+    return;
+  }
   if (!langPopover.hidden) {
     if (e.key === "Escape") {
       e.preventDefault();

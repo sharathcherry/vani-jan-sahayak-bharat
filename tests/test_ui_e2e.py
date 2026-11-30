@@ -153,7 +153,7 @@ def ui_context(pw_browser: Browser) -> BrowserContext:
 def ui_page(ui_context: BrowserContext, live_server_url: str) -> Page:
     page = ui_context.new_page()
     page.goto(live_server_url, wait_until="domcontentloaded")
-    page.locator("#sampleList > *").first.wait_for(state="visible", timeout=10000)
+    page.locator("#sampleList > *").first.wait_for(state="attached", timeout=10000)
     return page
 
 
@@ -480,11 +480,13 @@ def test_shell_remove_rules_light_theme_icons_and_lazy_about(ui_context: Browser
     page.on("request", lambda req: requested_urls.append(req.url))
 
     page.goto(live_server_url, wait_until="networkidle")
-    page.locator("#sampleList > *").first.wait_for(state="visible", timeout=10000)
+    page.locator("#sampleList > *").first.wait_for(state="attached", timeout=10000)
 
     # Required regression anchors (tests/test_app.py compatibility)
     assert "Vani-Jan Sahayak" in page.title() or "Vani-Jan Sahayak" in page.content()
     expect(page.locator("#micOrb")).to_be_visible()
+    expect(page.locator("#sampleMenuBtn")).to_be_visible()
+    expect(page.locator("#sampleList")).to_be_hidden()
 
     # Lazy-load check: about.js MUST NOT be requested on initial load
     assert not any("about.js" in url for url in requested_urls), (
@@ -617,7 +619,7 @@ def test_above_the_fold_elements_fit_viewport(ui_context: BrowserContext, live_s
     page = ui_context.new_page()
     page.set_viewport_size({"width": vp[0], "height": vp[1]})
     page.goto(live_server_url, wait_until="domcontentloaded")
-    page.locator("#sampleList > *").first.wait_for(state="visible", timeout=10000)
+    page.locator("#sampleList > *").first.wait_for(state="attached", timeout=10000)
 
     for selector in ["h1", "#micOrb", "#queryBox"]:
         loc = page.locator(selector).first
@@ -629,17 +631,27 @@ def test_above_the_fold_elements_fit_viewport(ui_context: BrowserContext, live_s
             f"{selector} bottom ({box['y'] + box['height']}) exceeds viewport height {vp[1]} at {vp}"
         )
 
-    first_sample = page.locator("#sampleList > *").first
-    expect(first_sample).to_be_visible()
-    sample_box = first_sample.bounding_box()
+    sample_trigger = page.locator("#sampleMenuBtn")
+    expect(sample_trigger).to_be_visible()
+    sample_box = sample_trigger.bounding_box()
     assert sample_box is not None
     assert sample_box["y"] + sample_box["height"] <= vp[1] + 1, (
-        f"First sample card bottom ({sample_box['y'] + sample_box['height']}) exceeds fold {vp[1]} at {vp}"
+        f"Sample dropdown trigger bottom ({sample_box['y'] + sample_box['height']}) exceeds fold {vp[1]} at {vp}"
     )
 
 
 def test_sample_cards_height_and_lang_attributes(ui_page: Page):
-    cards = ui_page.locator("#sampleList > *")
+    trigger = ui_page.locator("#sampleMenuBtn")
+    menu = ui_page.locator("#sampleList")
+    expect(trigger).to_have_attribute("aria-expanded", "false")
+    expect(menu).to_be_hidden()
+
+    # Click opens dropdown menu with 4 accessible menu items
+    trigger.click()
+    expect(trigger).to_have_attribute("aria-expanded", "true")
+    expect(menu).to_be_visible()
+
+    cards = menu.locator('[role="menuitem"]')
     assert cards.count() == 4
     for i in range(4):
         card = cards.nth(i)
@@ -647,11 +659,20 @@ def test_sample_cards_height_and_lang_attributes(ui_page: Page):
         assert box is not None
         assert box["height"] <= 88.5, f"Sample card {i} height {box['height']} exceeds 88px"
 
-        # Quote inside card must have a lang attribute
+        # Quote inside menu item must have a lang attribute
         has_lang = card.evaluate(
             "el => !!(el.getAttribute('lang') || el.querySelector('[lang]')?.getAttribute('lang'))"
         )
         assert has_lang, f"Sample card {i} missing lang attribute on native-script quote"
+
+    # Keyboard ArrowDown + Escape closes dropdown and returns focus to #sampleMenuBtn
+    trigger.focus()
+    ui_page.keyboard.press("ArrowDown")
+    assert ui_page.evaluate("() => document.activeElement?.getAttribute('role')") == "menuitem"
+    ui_page.keyboard.press("Escape")
+    expect(menu).to_be_hidden()
+    expect(trigger).to_have_attribute("aria-expanded", "false")
+    assert ui_page.evaluate("() => document.activeElement?.id") == "sampleMenuBtn"
 
 
 @pytest.mark.parametrize(
@@ -676,7 +697,7 @@ def test_zero_horizontal_overflow_across_viewports_and_zoom(
         body=json.dumps(_mock_five_schemes_payload()),
     ))
     page.goto(live_server_url, wait_until="domcontentloaded")
-    page.locator("#sampleList > *").first.wait_for(state="visible", timeout=10000)
+    page.locator("#sampleList > *").first.wait_for(state="attached", timeout=10000)
 
     # Idle view overflow check
     idle_dims = page.evaluate(
@@ -756,8 +777,12 @@ def test_typography_scale_indic_line_height_and_lang(ui_page: Page):
 
 
 def test_wcag_contrast_across_all_views(ui_page: Page):
-    # 1. Idle view
+    # 1. Idle view & sample dropdown open
     _assert_wcag_contrast(ui_page, "idle")
+    ui_page.locator("#sampleMenuBtn").click()
+    expect(ui_page.locator("#sampleList")).to_be_visible()
+    _assert_wcag_contrast(ui_page, "samples-menu")
+    ui_page.keyboard.press("Escape")
 
     # 2. Language popover open
     ui_page.locator("#langBtn").click()
@@ -823,8 +848,12 @@ def test_touch_target_sizes_and_gaps(ui_page: Page):
         )
         assert not violations, f"[{stage}] Touch targets smaller than 48x48px: {violations}"
 
-    # Header, mic, composer on idle
-    _check_targets(["header", "#micOrb", "#queryBox", "#askBtn"], "idle")
+    # Header, mic, composer, sample trigger & open menu on idle
+    _check_targets(["header", "#micOrb", "#queryBox", "#askBtn", "#sampleMenuBtn"], "idle")
+    ui_page.locator("#sampleMenuBtn").click()
+    expect(ui_page.locator("#sampleList")).to_be_visible()
+    _check_targets(["#sampleList"], "samples-menu")
+    ui_page.keyboard.press("Escape")
 
     # Header sibling spacing >= 8px
     header_gap_ok = ui_page.evaluate("""
@@ -1131,8 +1160,11 @@ def test_keyboard_only_qa_processing_results_and_new_chat(ui_page: Page):
 
 
 def test_real_backend_query_and_sample_voice_pipeline(ui_page: Page):
-    # Real /api/sample-voice/telugu_farmer pipeline without mocking /api/sample-voice
+    # Real /api/sample-voice/telugu_farmer pipeline via Try a sample dropdown
+    ui_page.locator("#sampleMenuBtn").click()
+    expect(ui_page.locator("#sampleList")).to_be_visible()
     ui_page.locator("#sampleList > *").first.click()
+    expect(ui_page.locator("#sampleList")).to_be_hidden()
     expect(ui_page.locator("#resultsSection")).to_be_visible(timeout=15000)
     expect(ui_page.locator("#schemesList article, #schemesList .scheme-card").first).to_be_visible()
     expect(ui_page.locator("#newChatBtn")).to_be_visible()
@@ -1228,7 +1260,7 @@ def test_listening_state_aria_live_transcript_and_reduced_motion(
             body=json.dumps(_mock_five_schemes_payload("Telangana farmer")),
         ))
         page.goto(live_server_url, wait_until="domcontentloaded")
-        page.locator("#sampleList > *").first.wait_for(state="visible", timeout=10000)
+        page.locator("#sampleList > *").first.wait_for(state="attached", timeout=10000)
 
         mic = page.locator("#micOrb")
         expect(mic).to_have_attribute("aria-pressed", "false")
@@ -1278,7 +1310,7 @@ def test_state_mic_blocked(ui_context: BrowserContext, live_server_url: str):
         })();
     """)
     page.goto(live_server_url, wait_until="domcontentloaded")
-    page.locator("#sampleList > *").first.wait_for(state="visible", timeout=10000)
+    page.locator("#sampleList > *").first.wait_for(state="attached", timeout=10000)
 
     page.locator("#micOrb").click()
     state_card = page.locator("#stateCard")
@@ -1332,7 +1364,7 @@ def test_state_nothing_heard(ui_context: BrowserContext, live_server_url: str):
         }),
     ))
     page.goto(live_server_url, wait_until="domcontentloaded")
-    page.locator("#sampleList > *").first.wait_for(state="visible", timeout=10000)
+    page.locator("#sampleList > *").first.wait_for(state="attached", timeout=10000)
 
     page.locator("#micOrb").click()
     expect(page.locator("#micOrb")).to_have_attribute("aria-pressed", "true")
