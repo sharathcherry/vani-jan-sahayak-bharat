@@ -41,9 +41,9 @@
   --space-4: 32px;
   --space-5: 40px;
   --space-6: 48px;
-  --max-width-idle: 900px;
-  --max-width-results: 900px;
-  --max-width-chrome: 1120px;
+  --max-width-idle: 860px;
+  --max-width-results: 860px;
+  --max-width-chrome: 1020px;
   --header-height: 64px;
 
   /* Shape & single elevation */
