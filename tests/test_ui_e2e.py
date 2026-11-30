@@ -1442,3 +1442,39 @@ def test_state_offline(ui_context: BrowserContext, ui_page: Page):
     ui_context.set_offline(False)
     ui_page.evaluate("() => window.dispatchEvent(new Event('online'))")
     expect(ui_page.locator("#queryBox")).to_be_enabled()
+
+
+def test_send_button_click_in_docked_results_mode(ui_page: Page):
+    """Clicking #askBtn with a pointer while #queryBox is focused on desktop must submit."""
+    ui_page.set_viewport_size({"width": 1440, "height": 900})
+    queries_seen: list[str] = []
+
+    def _route_handler(route):
+        payload = json.loads(route.request.post_data or "{}")
+        queries_seen.append(payload.get("query", ""))
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=json.dumps(_mock_five_schemes_payload(payload.get("query", ""))),
+        )
+
+    ui_page.route("**/api/query", _route_handler)
+
+    # First query switches layout to docked results mode
+    ui_page.locator("#queryBox").fill("Telangana farmer subsidy")
+    ui_page.locator("#queryBox").press("Enter")
+    expect(ui_page.locator("#resultsSection")).to_be_visible()
+
+    # Focus + fill in docked desktop mode shows #enterHint; clicking #askBtn must still submit
+    ui_page.locator("#queryBox").click()
+    ui_page.locator("#queryBox").fill("student scholarship Telangana")
+    expect(ui_page.locator("#enterHint")).to_be_visible()
+    ui_page.locator("#askBtn").click()
+
+    deadline = time.monotonic() + 5.0
+    while len(queries_seen) < 2 and time.monotonic() < deadline:
+        ui_page.wait_for_timeout(50)
+
+    assert queries_seen == ["Telangana farmer subsidy", "student scholarship Telangana"]
+    expect(ui_page.locator("#questionBubble")).to_contain_text("student scholarship Telangana")
+    expect(ui_page.locator("#enterHint")).to_be_hidden()

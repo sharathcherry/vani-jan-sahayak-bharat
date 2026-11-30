@@ -410,6 +410,7 @@ function enterProcessingState() {
   resultsSection.hidden = true;
   processingSkeletons.hidden = false;
   liveTranscriptEl.hidden = true;
+  enterHint.hidden = true;
   setComposerInputsDisabled(true);
   announce(t("processingLabel", uiLang()));
 }
@@ -1118,6 +1119,14 @@ queryBox.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
     submitTextQuery();
+  }
+});
+
+askBtn.addEventListener("mousedown", (e) => {
+  // Keep #queryBox focused across mousedown->mouseup so #enterHint does not
+  // collapse and shift a bottom-docked #askBtn out from under the cursor.
+  if (!askBtn.disabled) {
+    e.preventDefault();
   }
 });
 
