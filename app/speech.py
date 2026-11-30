@@ -20,6 +20,8 @@ from app.config import (
     AUDIO_CACHE_DIR,
     AUDIO_MAX_AGE_SECONDS,
     GROQ_API_KEY,
+    GROQ_STT_FALLBACK_MODEL,
+    GROQ_STT_MODEL,
     SARVAM_API_KEY,
 )
 
@@ -158,19 +160,68 @@ def transcribe_audio_bytes(
     filename: str = "voice.webm",
     preferred_lang: str = "en-IN",
     transcript_hint: str = "",
+    explicit_lang: str = "",
 ) -> dict[str, Any]:
-    """Transcribe voice audio in memory via Groq Whisper or honor live client hint."""
-    if transcript_hint and transcript_hint.strip():
-        text = transcript_hint.strip()
-        lang = resolve_language(text, preferred_lang=preferred_lang)
+    """Transcribe voice audio via Groq Whisper (whisper-large-v3 first), with zero-key hint fallback."""
+    hint = (transcript_hint or "").strip()
+    has_audio = bool(audio_bytes and len(audio_bytes) >= 64)
+
+    # Prefer Groq whisper-large-v3 whenever GROQ_API_KEY is configured and audio is captured
+    if GROQ_API_KEY and has_audio:
+        try:
+            from groq import Groq
+
+            client = Groq(api_key=GROQ_API_KEY)
+            ext = Path(filename).suffix.lower() or ".webm"
+            mime_map = {
+                ".ogg": "audio/ogg",
+                ".mp3": "audio/mpeg",
+                ".wav": "audio/wav",
+                ".m4a": "audio/mp4",
+                ".webm": "audio/webm",
+            }
+            mime = mime_map.get(ext, "audio/webm")
+            lang_hint = normalize_language_code(explicit_lang, fallback="").split("-")[0] if explicit_lang else ""
+            stt_candidates = list(dict.fromkeys([GROQ_STT_MODEL, GROQ_STT_FALLBACK_MODEL]))
+
+            for model_name in stt_candidates:
+                if not model_name:
+                    continue
+                try:
+                    kwargs: dict[str, Any] = {
+                        "file": (f"audio{ext}", io.BytesIO(audio_bytes), mime),
+                        "model": model_name,
+                        "response_format": "verbose_json",
+                        "temperature": 0.0,
+                    }
+                    if lang_hint:
+                        kwargs["language"] = lang_hint
+                    res = client.audio.transcriptions.create(**kwargs)
+                    text = (getattr(res, "text", "") or "").strip()
+                    if text:
+                        raw_lid = getattr(res, "language", "") or ""
+                        lang = resolve_language(text, raw_lid, preferred_lang=preferred_lang)
+                        return {
+                            "transcript": text,
+                            "detected_lang": lang,
+                            "provider": f"groq:{model_name}",
+                            "key_not_set": False,
+                        }
+                except Exception as inner_exc:
+                    log.warning("Groq Whisper %s failed: %s", model_name, inner_exc)
+        except Exception as exc:
+            log.warning("Groq STT initialization failed: %s", exc)
+
+    if hint:
+        lang = resolve_language(hint, explicit_lang, preferred_lang=preferred_lang)
         return {
-            "transcript": text,
+            "transcript": hint,
             "detected_lang": lang,
             "provider": "browser_or_wispr_voice",
             "key_not_set": False,
         }
 
-    if not audio_bytes or len(audio_bytes) < 64:
+    if not has_audio:
         return {
             "transcript": "",
             "detected_lang": preferred_lang,
@@ -187,41 +238,6 @@ def transcribe_audio_bytes(
             "key_not_set": True,
             "error": "GROQ_API_KEY not set — raw audio upload transcription requires GROQ_API_KEY, or use Live Mic (Web Speech / Wispr Flow) or Sample Voice Queries.",
         }
-
-    try:
-        from groq import Groq
-
-        client = Groq(api_key=GROQ_API_KEY)
-        ext = Path(filename).suffix.lower() or ".webm"
-        mime_map = {
-            ".ogg": "audio/ogg",
-            ".mp3": "audio/mpeg",
-            ".wav": "audio/wav",
-            ".m4a": "audio/mp4",
-            ".webm": "audio/webm",
-        }
-        mime = mime_map.get(ext, "audio/webm")
-        for model_name in ("whisper-large-v3-turbo", "whisper-large-v3"):
-            try:
-                res = client.audio.transcriptions.create(
-                    file=(f"audio{ext}", io.BytesIO(audio_bytes), mime),
-                    model=model_name,
-                    response_format="verbose_json",
-                    temperature=0.0,
-                )
-                text = (getattr(res, "text", "") or "").strip()
-                raw_lid = getattr(res, "language", "") or ""
-                lang = resolve_language(text, raw_lid, preferred_lang=preferred_lang)
-                return {
-                    "transcript": text,
-                    "detected_lang": lang,
-                    "provider": f"groq:{model_name}",
-                    "key_not_set": False,
-                }
-            except Exception as inner_exc:
-                log.warning("Groq Whisper %s failed: %s", model_name, inner_exc)
-    except Exception as exc:
-        log.warning("Groq STT initialization failed: %s", exc)
 
     return {
         "transcript": "",

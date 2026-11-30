@@ -106,13 +106,35 @@ def test_voice_query_zero_key_graceful_fallback_and_hint():
         assert "GROQ_API_KEY not set" in r.json()["answer"]
 
     # With transcript_hint (Browser Web Speech / Wispr dictation), works end-to-end without keys
-    with patch("app.main.synthesize_speech_async", new=AsyncMock(return_value={"filename": "", "provider": "mock"})):
+    with patch("app.speech.GROQ_API_KEY", ""), patch(
+        "app.main.synthesize_speech_async",
+        new=AsyncMock(return_value={"filename": "", "provider": "mock"}),
+    ):
         r2 = client.post(
             "/api/voice-query",
             data={"transcript_hint": "Handloom weaver subsidy PM Vishwakarma", "session_id": "pytest_voice"},
         )
         assert r2.status_code == 200
         assert len(r2.json()["schemes"]) >= 1
+
+    # When GROQ_API_KEY is configured and audio is captured, prefer whisper-large-v3 over browser hint
+    fake_res = type("Res", (), {"text": "Telangana Rythu Bima farmer subsidy", "language": "English"})()
+    mock_groq_cls = patch("groq.Groq")
+    with patch("app.speech.GROQ_API_KEY", "mock_unit_test_key"), patch(
+        "app.main.synthesize_speech_async",
+        new=AsyncMock(return_value={"filename": "", "provider": "mock"}),
+    ), mock_groq_cls as m_groq:
+        m_groq.return_value.audio.transcriptions.create.return_value = fake_res
+        r3 = client.post(
+            "/api/voice-query",
+            files={"audio": ("voice.webm", b"webm_audio_bytes_" * 16, "audio/webm")},
+            data={"transcript_hint": "fallback hint", "session_id": "pytest_voice_groq"},
+        )
+        assert r3.status_code == 200
+        assert r3.json()["stt_provider"] == "groq:whisper-large-v3"
+        assert "Rythu Bima" in r3.json()["query"]
+        called_model = m_groq.return_value.audio.transcriptions.create.call_args.kwargs["model"]
+        assert called_model == "whisper-large-v3"
 
 
 def test_sample_citizen_demos_work():

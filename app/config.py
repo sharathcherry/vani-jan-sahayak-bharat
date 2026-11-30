@@ -33,6 +33,8 @@ TOP_K = int(os.getenv("TOP_K", "5"))
 
 # Optional external service credentials
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
+GROQ_STT_MODEL = os.getenv("GROQ_STT_MODEL", "whisper-large-v3").strip()
+GROQ_STT_FALLBACK_MODEL = os.getenv("GROQ_STT_FALLBACK_MODEL", "whisper-large-v3-turbo").strip()
 GROQ_MODEL = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b").strip()
 GROQ_FALLBACK_MODEL = os.getenv("GROQ_FALLBACK_MODEL", "llama-3.1-8b-instant").strip()
 
@@ -76,7 +78,7 @@ def get_dependency_status() -> dict[str, Any]:
             },
             "groq_stt_llm": {
                 "configured": groq_ok,
-                "status": "configured" if groq_ok else "key not set (using local grounded synthesis + browser speech)",
+                "status": f"configured (STT: {GROQ_STT_MODEL}, LLM: {GROQ_MODEL})" if groq_ok else "key not set (using local grounded synthesis + browser speech)",
             },
             "qdrant_cloud": {
                 "configured": qdrant_ok,

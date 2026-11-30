@@ -33,7 +33,7 @@ Citizen Voice (Browser Mic / Wispr Flow / WhatsApp / Phone IVR)
    ▼
 [Voice & LID Layer] — app/speech.py
    ├─ Live Browser SpeechRecognition / Wispr Flow dictation (zero keys)
-   ├─ Optional Groq Whisper (whisper-large-v3-turbo) for raw audio uploads
+   ├─ Groq Whisper (whisper-large-v3 primary, whisper-large-v3-turbo fallback) when keyed
    └─ 3-layer Indian language resolution (12 Indian locales)
    │
    ▼

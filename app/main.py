@@ -219,6 +219,7 @@ async def api_voice_query(
         filename=filename,
         preferred_lang=lang or session.get("lang", "en-IN"),
         transcript_hint=transcript_hint,
+        explicit_lang=lang,
     )
 
     if not stt_res.get("transcript"):

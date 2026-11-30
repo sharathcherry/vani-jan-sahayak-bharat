@@ -88,7 +88,10 @@ _EXPANSION_DICT: dict[str, str] = {
 # Zero-key multilingual term bridge so native Indic queries match English scheme records offline
 _INDIC_KEYWORD_BRIDGE: dict[str, str] = {
     "రైతు": "farmer kisan agriculture telangana",
+    "రైతా": "farmer kisan agriculture",
     "తెలంగాణ": "telangana",
+    "తెలంగాన": "telangana",
+    "రైతు బిమా": "rythu bima telangana farmer",
     "రుణం": "loan credit",
     "సబ్సిడీ": "subsidy financial assistance",
     "విద్యార్థి": "student scholarship",
@@ -107,7 +110,9 @@ _INDIC_KEYWORD_BRIDGE: dict[str, str] = {
     "महिला": "women mahila",
     "बुनकर": "weaver handloom",
     "நெசவாளர்": "weaver handloom artisan",
+    "நெசவாலர்": "weaver handloom artisan",
     "கைத்தறி": "handloom weaver",
+    "கைதரி": "handloom weaver",
     "கடன்": "loan credit",
     "மானியம்": "subsidy",
     "விவசாயி": "farmer agriculture",

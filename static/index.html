@@ -1333,6 +1333,12 @@
       if (data.detected_lang) {
         metaPills.push(`<span class="pill emerald"><span class="dot"></span>${escapeHtml(formatLangLabel(data.detected_lang))} · ${escapeHtml(data.detected_lang)}</span>`);
       }
+      if (data.stt_provider) {
+        const sttLabel = data.stt_provider.startsWith("groq:")
+          ? "STT · " + data.stt_provider.slice(5)
+          : "STT · Browser/Wispr";
+        metaPills.push(`<span class="pill">${escapeHtml(sttLabel)}</span>`);
+      }
       if (data.profile && data.profile.state) {
         metaPills.push(`<span class="pill saffron">${escapeHtml(data.profile.state)}</span>`);
       }
