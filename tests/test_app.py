@@ -187,3 +187,17 @@ def test_guardrail_and_webhooks():
     )
     assert r_meta_ok.status_code == 200
     assert r_meta_ok.text == "9876"
+
+
+def test_serverless_inline_audio_and_writable_fallback(tmp_path):
+    from app.main import _resolve_audio_url
+    from app.speech import _finalize_tts_file
+
+    fake_mp3 = tmp_path / "test_reply.mp3"
+    fake_mp3.write_bytes(b"ID3fake_mp3_payload")
+
+    with patch("app.speech.IS_SERVERLESS", True):
+        tts_res = asyncio.run(_finalize_tts_file(fake_mp3, "test_reply", "edge_tts:mock", as_ogg_ptt=False))
+        assert tts_res["data_url"].startswith("data:audio/mpeg;base64,")
+        assert _resolve_audio_url(tts_res) == tts_res["data_url"]
+        assert not fake_mp3.exists()

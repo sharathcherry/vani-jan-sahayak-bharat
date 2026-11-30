@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from app.config import (
     GROQ_API_KEY,
+    IS_SERVERLESS,
     META_ACCESS_TOKEN,
     META_API_VERSION,
     META_PHONE_NUMBER_ID,
@@ -65,13 +66,22 @@ async def _background_watchdog_loop() -> None:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    global _LAST_WATCHDOG
     catalog = get_catalog()
     log.info("Vani-Jan Sahayak ready: %d schemes loaded (mode=%s)", len(catalog.schemes), get_dependency_status()["mode"])
-    watchdog_task = asyncio.create_task(_background_watchdog_loop())
+    _LAST_WATCHDOG = {
+        "checked_at": int(time.time()),
+        "status": "healthy" if len(catalog.schemes) > 0 else "degraded",
+        "schemes_loaded": len(catalog.schemes),
+        "catalog_load_ms": catalog.load_ms,
+        "pruned_audio_files": 0,
+    }
+    watchdog_task = None if IS_SERVERLESS else asyncio.create_task(_background_watchdog_loop())
     try:
         yield
     finally:
-        watchdog_task.cancel()
+        if watchdog_task is not None:
+            watchdog_task.cancel()
 
 
 app = FastAPI(
@@ -80,8 +90,13 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-STATIC_DIR.mkdir(parents=True, exist_ok=True)
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+if not STATIC_DIR.exists():
+    try:
+        STATIC_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
+if STATIC_DIR.is_dir():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
 @app.middleware("http")
@@ -147,6 +162,13 @@ async def list_samples():
     return {"samples": SAMPLE_CITIZEN_QUERIES, "languages": SUPPORTED_LANGUAGES}
 
 
+def _resolve_audio_url(tts_res: dict[str, Any]) -> str:
+    if tts_res.get("data_url"):
+        return str(tts_res["data_url"])
+    fname = tts_res.get("filename") or ""
+    return f"/audio/{fname}" if fname else ""
+
+
 @app.post("/api/sample-voice/{sample_id}")
 async def run_sample_voice(sample_id: str, session_id: str = "sample_demo"):
     """Execute end-to-end voice pipeline for a built-in regional citizen persona."""
@@ -168,7 +190,7 @@ async def run_sample_voice(sample_id: str, session_id: str = "sample_demo"):
     return {
         **rag_res,
         "sample_label": sample["label"],
-        "audio_url": f"/audio/{tts_res['filename']}" if tts_res["filename"] else "",
+        "audio_url": _resolve_audio_url(tts_res),
         "tts_provider": tts_res["provider"],
         "dependencies": get_dependency_status(),
     }
@@ -203,7 +225,7 @@ async def api_query(payload: QueryRequest):
 
     return {
         **rag_res,
-        "audio_url": f"/audio/{tts_res['filename']}" if tts_res["filename"] else "",
+        "audio_url": _resolve_audio_url(tts_res),
         "tts_provider": tts_res["provider"],
         "dependencies": get_dependency_status(),
     }
@@ -260,7 +282,7 @@ async def api_voice_query(
         **rag_res,
         "stt_provider": stt_res["provider"],
         "key_not_set": False,
-        "audio_url": f"/audio/{tts_res['filename']}" if tts_res["filename"] else "",
+        "audio_url": _resolve_audio_url(tts_res),
         "tts_provider": tts_res["provider"],
         "dependencies": get_dependency_status(),
     }
@@ -392,7 +414,7 @@ async def voice_answer(SpeechResult: str = Form(default=""), From: str = Form(de
     update_session(From, role="user", content=query, lang=rag_res["detected_lang"])
     update_session(From, role="assistant", content=rag_res["answer"], lang=rag_res["detected_lang"])
 
-    if tts_res["filename"]:
+    if tts_res.get("filename") and not IS_SERVERLESS:
         audio_tag = f"<Play>{PUBLIC_SERVER_URL}/audio/{tts_res['filename']}</Play>"
     else:
         safe = rag_res["answer"].replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")

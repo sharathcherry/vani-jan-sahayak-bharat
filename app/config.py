@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -16,14 +17,30 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env", override=False)
 
+IS_SERVERLESS = bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
+
+
+def _ensure_writable_dir(preferred: Path, fallback_sub: str) -> Path:
+    try:
+        preferred.mkdir(parents=True, exist_ok=True)
+        probe = preferred / ".write_probe"
+        probe.touch()
+        probe.unlink(missing_ok=True)
+        return preferred
+    except OSError:
+        fb = Path(tempfile.gettempdir()) / fallback_sub
+        fb.mkdir(parents=True, exist_ok=True)
+        return fb
+
+
 DATA_DIR = BASE_DIR / "data"
 CATALOG_PATH = Path(os.getenv("SCHEMES_CATALOG_PATH", str(DATA_DIR / "schemes_catalog.json.gz")))
 STATIC_DIR = BASE_DIR / "static"
-AUDIO_CACHE_DIR = Path(os.getenv("AUDIO_CACHE_DIR", str(BASE_DIR / "static" / "audio")))
-SESSIONS_DIR = Path(os.getenv("SESSIONS_DIR", str(BASE_DIR / ".sessions")))
 
-AUDIO_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
+_DEFAULT_AUDIO_DIR = str(Path(tempfile.gettempdir()) / "vani_audio") if IS_SERVERLESS else str(BASE_DIR / "static" / "audio")
+_DEFAULT_SESSIONS_DIR = str(Path(tempfile.gettempdir()) / "vani_sessions") if IS_SERVERLESS else str(BASE_DIR / ".sessions")
+AUDIO_CACHE_DIR = _ensure_writable_dir(Path(os.getenv("AUDIO_CACHE_DIR", _DEFAULT_AUDIO_DIR)), "vani_audio")
+SESSIONS_DIR = _ensure_writable_dir(Path(os.getenv("SESSIONS_DIR", _DEFAULT_SESSIONS_DIR)), "vani_sessions")
 
 PORT = int(os.getenv("PORT", "3000"))
 SESSION_TTL_SECONDS = int(os.getenv("SESSION_TTL_SECONDS", str(3 * 60 * 60)))
@@ -54,7 +71,9 @@ META_PHONE_NUMBER_ID = os.getenv("META_PHONE_NUMBER_ID", "").strip()
 META_VERIFY_TOKEN = os.getenv("META_VERIFY_TOKEN", "vani_meta_verify_token_2026").strip()
 META_API_VERSION = os.getenv("META_API_VERSION", "v21.0").strip()
 
-PUBLIC_SERVER_URL = os.getenv("PUBLIC_SERVER_URL", f"http://localhost:{PORT}").strip().rstrip("/")
+_VERCEL_HOST = os.getenv("VERCEL_PROJECT_PRODUCTION_URL") or os.getenv("VERCEL_URL") or ""
+_DEFAULT_PUBLIC_URL = f"https://{_VERCEL_HOST}" if _VERCEL_HOST else f"http://localhost:{PORT}"
+PUBLIC_SERVER_URL = os.getenv("PUBLIC_SERVER_URL", _DEFAULT_PUBLIC_URL).strip().rstrip("/")
 ENABLE_FLASHRANK = os.getenv("ENABLE_FLASHRANK", "false").strip().lower() == "true"
 
 

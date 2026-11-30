@@ -22,6 +22,7 @@ from app.config import (
     GROQ_API_KEY,
     GROQ_STT_FALLBACK_MODEL,
     GROQ_STT_MODEL,
+    IS_SERVERLESS,
     SARVAM_API_KEY,
 )
 
@@ -336,12 +337,26 @@ async def synthesize_speech_async(
 
 
 async def _finalize_tts_file(mp3_path: Path, stem: str, provider: str, as_ogg_ptt: bool) -> dict[str, Any]:
+    target_path = mp3_path
+    final_provider = provider
+    mime = "audio/mpeg"
     if as_ogg_ptt:
         ogg_path = AUDIO_CACHE_DIR / f"{stem}.ogg"
         if await asyncio.to_thread(_convert_to_ogg_opus, mp3_path, ogg_path):
             mp3_path.unlink(missing_ok=True)
-            return {"filename": ogg_path.name, "provider": f"{provider}+opus_ptt"}
-    return {"filename": mp3_path.name, "provider": provider}
+            target_path = ogg_path
+            final_provider = f"{provider}+opus_ptt"
+            mime = "audio/ogg"
+
+    res: dict[str, Any] = {"filename": target_path.name, "provider": final_provider}
+    if IS_SERVERLESS and target_path.is_file():
+        try:
+            b64 = base64.b64encode(target_path.read_bytes()).decode("ascii")
+            res["data_url"] = f"data:{mime};base64,{b64}"
+            target_path.unlink(missing_ok=True)
+        except Exception as exc:
+            log.debug("Inline serverless audio encode skipped (%s)", exc)
+    return res
 
 
 def resolve_safe_audio_path(filename: str) -> Path | None:
